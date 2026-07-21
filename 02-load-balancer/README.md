@@ -1,73 +1,62 @@
 # Day 2: Load Balancer (System ka Traffic Manager)
 
-## 1. Kya hai ye? (What is it?)
-Socho ek bank me 4 cashier baithe hain. Agar ek badi line banegi aur guard har naye bande ko us counter par bhejega jo free hai, toh kaam fatagat hoga. 
-**Load Balancer** ussi guard ki tarah kaam karta hai. Ye users ki request ko alag-alag servers me baat (distribute kar) deta hai.
+## 1. Understand Requirements
+Hume ek reverse-proxy Load Balancer banana hai jo aane wale hazaro users ke traffic ko piche baithe multiple application servers me baant de taaki koi ek server crash na ho.
 
----
+## 2. Functional Requirements
+- HTTP aur TCP/UDP dono traffic handle karna.
+- Kharab (Dead) servers ko identify karna aur unpar traffic bhejna band karna.
+- SSL/TLS connection ko LB par hi handle karna taaki backend servers ka load kam ho.
 
-## 2. Kyu chahiye ye? (Why do we need it?)
-- **Crash se bachne ke liye**: Ek akele server par sara load daloge toh wo hang ho jayega.
-- **Server down ho toh bhi app chalu rahe (High Availability)**: Agar 4 me se 1 server jal gaya, toh Load Balancer bache hue 3 servers ko kaam de dega. User ko pata bhi nahi chalega.
-- **Speed badhane ke liye**: Kaam barabar bat-ta hai toh speed fast milti hai.
+## 3. Non Functional Requirements
+- **Low Latency:** Delay ekdum kam hona chahiye (Layer 4 ke liye <0.5ms, Layer 7 ke liye <2ms).
+- **High Availability (99.999%):** LB khud kabhi band nahi hona chahiye. No Single Point of Failure.
 
----
+## 4. Capacity Estimation (Maths)
+- **Traffic:** 1 Million Requests Per Second (1M QPS).
+- **Network Bandwidth:** Aane wala data (Ingress) = 16 Gbps. Jaane wala data (Egress) = 80 Gbps (Kyunki response hamesha bada hota hai).
+- **Memory (RAM):** 10 Million active connections yaad rakhne ke liye sirf ~640 MB memory lagegi.
 
-## 3. Kaise kaam karta hai? (How does it work?)
-
+## 5. High Level Design
 ```mermaid
-flowchart TD
-    User1[User 1] --> LB[Load Balancer]
-    User2[User 2] --> LB
-    User3[User 3] --> LB
-    
-    subgraph Servers
-    LB -->|Bhej diya| S1[Server 1 - Healthy]
-    LB -->|Bhej diya| S2[Server 2 - Healthy]
-    LB -.-x|Mat bhejo| S3[Server 3 - Kharab / Dead]
-    end
+flowchart LR
+    Client --> DNS[Anycast DNS / Router]
+    DNS --> L4[Layer 4 Load Balancer]
+    L4 --> L7[Layer 7 Load Balancer]
+    L7 --> Servers[Backend App Servers]
 ```
 
-**Step-by-step process:**
-1. User se request seedha Load Balancer par aati hai (User ko nahi pata peeche kitne server hain).
-2. Load Balancer check karta hai ki kaunsa server free hai ya kiski baari hai.
-3. Wo request us server ko de deta hai.
-4. Server result wapas Load Balancer ko deta hai, aur LB use User tak pahuncha deta hai.
+## 6. Data Model (Routing Table)
+In-memory ek hash table hoti hai jo Client ke connection ko Backend server se jodti hai.
+`Client IP:Port -> Backend IP:Port`
 
----
+## 8. Core Components
+1. **Network Router (BGP/ECMP):** Jo traffic ko alag-alag LBs me baanta hai.
+2. **Layer 4 LB:** Jo sirf IP/Port dekh kar fast route karta hai.
+3. **Layer 7 LB:** Jo URL, cookie, headers padh kar smart routing karta hai.
+4. **Health Checker Daemon:** Jo baar-baar servers ko ping karke unka health check karta hai.
 
-## 4. Traffic baat-te kaise hain? (Algorithms)
-Load Balancer kaunsa rule laga ke traffic baant-ta hai? Sabse famous 2 rules hain:
-1. **Round Robin (Sabki Baari Aayegi)**: 1st request Server A ko, 2nd Server B ko, 3rd Server C ko, aur fir wapas Server A ko. Simple math!
-2. **Least Connections (Jo Sabse Vella Hai)**: Jiska server abhi sabse kam logo ko handle kar raha hai, naya banda usi ko de do.
+## 9. Deep Dive into Important Component (Direct Server Return - DSR)
+Kyunki Egress bandwidth bohot heavy hoti hai (80 Gbps), LB network fat sakta hai. Isey rokne ke liye hum **DSR (Direct Server Return)** use karte hain. 
+Isme LB traffic backend ko bhej deta hai, par backend apna response wapas LB ko nahi deta, wo direct User ko apna response bhej deta hai! Isse LB ka load 80% kam ho jata hai.
 
----
+## 13. Scaling
+Hum sirf 1 LB nahi rakhte, hum multiple LBs rakhte hain aur ek "Anycast IP" aur hardware ECMP router ka use karte hain taaki traffic in saare LBs me barabar bat jaye.
 
-## 5. Trade-offs (Kise chune aur kyu?)
-Har system design me fayde aur nuksaan (trade-offs) hote hain. Load Balancer me options hain:
-1. **Hardware vs Software**: Pehle log badi badi hardware machines kharidte the (bahot mehngi). Aajkal **Software Load Balancers** (jaise Nginx, HAProxy, AWS ALB) use hote hain kyunki ye saste hain aur cloud par easily scale ho jate hain.
-2. **Layer 4 vs Layer 7**: 
-   - Agar aapko goli jaisi speed chahiye aur aapko message padhne ki zaroorat nahi hai, toh **Layer 4** chuno.
-   - Agar aapko smart routing karni hai (jaise mobile users ko alag server par bhejna hai), toh **Layer 7** chuno. Isme thodi speed kam hoti hai kyunki ise message padhna padta hai.
-   - *Best Practice*: Badi companies dono ka combo use karti hain (Aage Layer 4, peeche Layer 7).
+## 14. Bottlenecks
+Egress Bandwidth (Outbound data) hamesha LB network interface (NIC) ka bottleneck ban jata hai jise DSR theek karta hai. SSL decryption me CPU bohot zyada use hota hai.
 
----
+## 15. Failure Handling (SPOF)
+Agar ek LB crash ho jata hai, toh BGP protocol apne aap detect karke traffic dusre active LB par redirect kar deta hai. Client ko pata bhi nahi chalta. 
 
-## 6. System Design (Interview Data)
-- **Traffic**: 1 Million requests har second (1M QPS).
-- **Kitne Load Balancer?**: Ek akele Load Balancer par bhi load aa sakta hai, isliye hum multiple load balancers lagate hain, jinke aage **DNS** (jaise Google map par pin) traffic ko distribute karta hai.
+## 16. Trade-offs
+**Layer 4 vs Layer 7:** Layer 4 goli jaisa fast hai par dumb hai (routing rules nahi laga sakte). Layer 7 smart hai par thoda slow hai. Badi companies dono ko line me lagati hain.
 
----
+## 17. Security
+LB SYN-Flood (DDoS) attack rokne ke liye OS level par **SYN Cookies** enable karta hai. Ye RAM allocate tab tak nahi karta jab tak user verify na ho jaye.
 
-## 7. Interview Q&A (Simple language me)
+## 18. Monitoring & Logging
+LB har request ke aage `X-Forwarded-For` header lagata hai taaki backend ko asli user ka IP address pata chal sake.
 
-**Q1: Load Balancer ko kaise pata chalta hai ki koi server kharab (dead) ho gaya hai?**
-> **Ans:** Load Balancer har 5 second me backend servers ko ek chotu sa ping/message bhejta hai (isey **Health Check** bolte hain). Agar server ne 3 baar fail/reply nahi kiya, toh LB use dead maan leta hai aur wahan traffic bhejba band kar deta hai.
-
-**Q2: Layer 4 aur Layer 7 Load Balancer me kya farak hai?**
-> **Ans:** 
-> - **Layer 4**: Bahot fast hota hai. Ye sirf IP address aur Port dekh kar packet aage bhej deta hai (Andha traffic manager).
-> - **Layer 7**: Thoda smart hota hai. Ye message ko padh sakta hai aur link/URL ke hisaab se traffic bhejta hai. Jaise agar URL `/images` hai toh Photo wale server pe bhejega, aur `/video` hai toh Video wale server pe.
-
-**Q3: Sticky Session kya hota hai?**
-> **Ans:** Socho aap ek e-commerce site par ho aur aapne Server A par login kiya. Agar agli request Server B par chali gayi, toh aap logout ho jaoge. Sticky Session matlab Load Balancer ek user ko hamesha ek hi server (jaise Server A) par bhejega.
+## 20. Final Summary
+Hume ek highly available, ultra-fast Load Balancer banaya jo DSR aur L4/L7 architecture ka best combo use karta hai. Isme Health Checks hain jo system ko hamesha zinda rakhte hain aur ye DDoS attacks se bhi safe hai.
