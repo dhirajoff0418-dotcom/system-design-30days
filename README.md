@@ -18,6 +18,7 @@ Har system design topic ko is super simple format me samjhaya gaya hai:
 
 | Day | Topic (Kya seekhenge?) | Link (Padhne ke liye click karein) | Status |
 | :---: | :--- | :--- | :---: |
+| **00** | **Building Blocks** (Core Concepts jaise CAP, Sharding) | [📖 Padhna Shuru Karein (Day 0)](./00-building-blocks/README.md) | ✅ Completed |
 | **01** | **Rate Limiter** (System ki Traffic Police) | [📖 Padhna Shuru Karein (Day 1)](./01-rate-limter/README.md) | ✅ Completed |
 | **02** | **Load Balancer** (Traffic Manager) | [📖 Padhna Shuru Karein (Day 2)](./02-load-balancer/README.md) | ✅ Completed |
 | **03** | **TinyURL** (Bade Link ko chhota karne wala) | [📖 Padhna Shuru Karein (Day 3)](./03-tinyurl/README.md) | ✅ Completed |

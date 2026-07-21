@@ -58,7 +58,17 @@ flowchart LR
 
 ---
 
-## 5. System Design (Interview Data)
+## 5. Trade-offs (Kise chune aur kyu?)
+Har system design me fayde aur nuksaan (trade-offs) hote hain. Rate Limiter me options hain:
+1. **Token Bucket (Humne ye chuna)**: Ye ek dum se aane wale traffic (bursts) ko handle kar leta hai aur isme memory bohot kam lagti hai. APIs ke liye best hai.
+2. **Leaky Bucket**: Ye queue me requests ko ek constant speed se nikalta hai. Bursts handle nahi kar pata (requests delay ho jati hain).
+3. **Fixed Window**: Bahot simple hai par "boundary" par problem deta hai (matlab 1 minute khatam hone par aur agle minute shuru hone par double traffic aa sakta hai).
+
+Humne **Token Bucket** isliye chuna kyunki ye fast hai, memory kam khata hai aur achanak aane wale user traffic ko rokta nahi, smooth rakhta hai.
+
+---
+
+## 6. System Design (Interview Data)
 Agar interview me numbers puchen toh:
 - **Traffic**: Agar roj 10 Crore (100M) users hain, aur har user din me 50 request karta hai.
 - **Maths**: 5 Billion requests daily = ~60,000 requests per second (QPS).
@@ -66,7 +76,7 @@ Agar interview me numbers puchen toh:
 
 ---
 
-## 6. Interview Q&A (Simple language me)
+## 7. Interview Q&A (Simple language me)
 
 **Q1: Hum user ko kaise pehchanenge?**
 > **Ans:** Agar user login hai, toh uske *User ID* se. Agar login nahi hai, toh uske *IP Address* se limit lagayenge.

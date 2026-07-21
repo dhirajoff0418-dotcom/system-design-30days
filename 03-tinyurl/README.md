@@ -53,13 +53,21 @@ Jab bhi user naya link mangta hai, KGS chup-chap bucket se ek fresh code utha ka
 
 ---
 
-## 5. System Design (Numbers)
+## 5. Trade-offs (Kise chune aur kyu?)
+Har system design me fayde aur nuksaan (trade-offs) hote hain. TinyURL me options hain:
+1. **Key Generation (KGS) vs Hashing (MD5)**: Run-time par link ko chhota karne (MD5 hashing) se kabhi-kabhi 2 link ka same code ban sakta hai (collision). KGS pehle se hi unique codes bana ke rakhta hai, isliye **KGS best hai** (koi takkar nahi, goli jaisi speed).
+2. **NoSQL vs SQL Database**: SQL me tables ko aapas me jodna (join) padta hai jo is app me zaruri nahi hai. Humne **NoSQL** chuna kyunki hume sirf ek simple Key (`aB3x9Zk`) aur Value (`bada_link.com`) store karni hai, jo NoSQL me fastest hota hai.
+3. **HTTP 301 vs 302 Redirect**: 301 aapke server ka load bachata hai (kyunki browser yaad kar leta hai). Par humne **302 chuna** taaki hum har click ko gin sakein (Analytics track kar sakein).
+
+---
+
+## 6. System Design (Numbers)
 - **Maths**: 62 characters hote hain (a-z, A-Z, 0-9). Agar 7 length ka code banayein toh $62^7$ = 3.5 Trillion (arab) unique codes ban sakte hain. Ye next 3000 saal tak khatam nahi honge!
 - **Database kaunsa?**: Hum **NoSQL Database** (jaise DynamoDB) use karte hain. Kyunki hume sirf ek simple cheez dhundni hoti hai: "Is code ka lamba link kya hai?". SQL wali table/relation ki zaroorat hi nahi.
 
 ---
 
-## 6. Interview Q&A (Simple language me)
+## 7. Interview Q&A (Simple language me)
 
 **Q1: HTTP 301 aur HTTP 302 Redirect me kya farak hai?**
 > **Ans:** 
