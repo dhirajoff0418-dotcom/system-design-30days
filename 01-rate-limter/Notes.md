@@ -1,16 +1,12 @@
-# Rate Limiter System Design Notes
+# Rate Limiter - Quick Revision (Hinglish)
 
-*Note: The complete, structured System Design document for Distributed Rate Limiter is available in [README.md](file:///c:/Users/dhiraj.singh/Desktop/system-design-30days/01-rate-limter/README.md).*
+*Pura detail padhne ke liye [README.md](file:///c:/Users/dhiraj.singh/Desktop/system-design-30days/01-rate-limter/README.md) check karein.*
 
-## Quick Summary Checklist
+## Short Notes
 
-| Section | Key Takeaways |
-| :--- | :--- |
-| **Requirements** | 100M DAU, ~120k Peak QPS, < 2-3ms latency, HTTP 429 response, Fail-Open fault tolerance |
-| **Back-of-Envelope** | ~5B req/day, ~8-10 GB Redis cluster memory needed |
-| **API Design** | `isAllowed(key, endpoint)` -> Returns allowed, limit, remaining, resetTime, retryAfter |
-| **Architecture** | Load Balancer -> API Gateway (L1 Cache + Middleware) -> Redis Cluster (L2 Cache) |
-| **Data Model** | Redis Hash for Token Bucket (`tokens`, `last_updated`), JSON dynamic rules schema |
-| **Hardest Problems** | Concurrency race conditions (solved with Redis Lua), Multi-region latency (token batching) |
-| **Trade-offs** | Token Bucket chosen for burst handling & low memory; Redis + Fail-Open for availability |
-| **Follow-up Qs** | Multi-tier evaluation, `X-Forwarded-For` spoofing, Dynamic rule reloads |
+- **Kya hai?** Traffic police jo limit se zyada requests ko block karti hai.
+- **Kyu chahiye?** Hackers aur heavy traffic se server ko crash hone se bachane ke liye.
+- **Data kahan save hota hai?** Redis (Super fast RAM database).
+- **Error code:** `429 Too Many Requests`.
+- **Best Algorithm:** Token Bucket (Balti me sikke wala logic).
+- **Fail-Open Policy:** Agar Rate Limiter fail ho jaye, toh sabko paas hone do taaki main app chalta rahe.

@@ -1,15 +1,13 @@
-# Load Balancer System Design Notes
+# Load Balancer - Quick Revision (Hinglish)
 
-*Note: The complete, structured System Design document for Load Balancer is available in [README.md](file:///c:/Users/dhiraj.singh/Desktop/system-design-30days/02-load-balancer/README.md).*
+*Pura detail padhne ke liye [README.md](file:///c:/Users/dhiraj.singh/Desktop/system-design-30days/02-load-balancer/README.md) check karein.*
 
-## Quick Summary Checklist
+## Short Notes
 
-| Section | Key Takeaways |
-| :--- | :--- |
-| **Requirements** | 1M QPS, 16 Gbps Ingress / 80 Gbps Egress, L4/L7 routing, SSL termination, < 0.5ms (L4) latency |
-| **Back-of-Envelope** | 10M concurrent TCP connections requires only ~640 MB RAM for state tables |
-| **API & Headers** | Management REST API for pools/targets; injects `X-Forwarded-For`, `X-Forwarded-Proto` |
-| **Architecture** | BGP/ECMP Router -> L4 LB (DPDK/IPVS) -> L7 LB (Envoy/Nginx) -> Backend Server Pool |
-| **Hardest Problems** | Egress bandwidth bottleneck (solved via Direct Server Return DSR), High Availability (Anycast IP + BGP) |
-| **Trade-offs** | L4 (Ultra fast, IP-only) vs L7 (Content-aware, TLS termination, higher CPU) |
-| **Follow-up Qs** | Active vs Passive health checks, SSL Termination vs Passthrough, SYN Flood protection (SYN Cookies) |
+- **Kya hai?** Aage baitha ek guard jo decide karta hai ki kaunsa user kis server par jayega.
+- **Kyu chahiye?** Taaki ek server par load na pade, aur agar koi server jal jaye toh bhi website chalti rahe.
+- **Algorithm:** 
+  - **Round Robin:** Sabko baari-baari kaam dena.
+  - **Least Connections:** Jo free baitha hai, usko kaam dena.
+- **Health Check:** LB har thodi der me servers ko message bhej kar check karta hai ki wo zinda hain ya mar gaye.
+- **Layer 4 vs Layer 7:** Layer 4 fast hota hai aur andha hota hai (sirf IP dekhta hai). Layer 7 smart hota hai (link/message padh kar decision leta hai).
