@@ -1,3 +1,0 @@
-# Code snippets
-
-NO CODE

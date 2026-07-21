@@ -1,21 +1,26 @@
-# TinyURL - Notes (20-Step Format)
+# Revision Notes - TinyURL
 
-*Full detail ke liye [README.md](file:///c:/Users/dhiraj.singh/Desktop/system-design-30days/03-tinyurl/README.md) dekhein.*
+Ye file aapke 5-minute pre-interview revision ke liye hai.
 
-1. **Understand Req:** Lamba URL do, 7-character chhota URL lo.
-2. **Functional Req:** URL shortening aur 301/302 redirection.
-3. **Non-Functional:** Highly available, fast redirect.
-4. **Capacity:** 100M writes/month. Storage = 3.6 TB (5 years).
-5. **HLD:** Client -> Web Server -> KGS/Redis -> DB.
-6. **Data Model:** NoSQL (Partition Key: short_code).
-7. **API:** `POST /shorten`, `GET /{short_code}`.
-8. **Core:** Web Server, KGS, Cache, NoSQL DB.
-9. **Deep Dive:** KGS (Key Generation Service) offline karodo keys bana ke rakhta hai, isse run-time pe koi collision (takkar) nahi hoti aur speed fast rehti hai.
-10. **Database:** NoSQL (DynamoDB) kyunki SQL ki complexity ki zaroorat nahi.
-11. **Cache:** Redis 80/20 rule ke hisaab se viral links ko memory me rakhta hai (33 GB).
-12. **Message Queue:** Kafka - click analytics handle karne ke liye (redirection speed ko slow kiye bina).
-14. **Bottlenecks:** Storage limit. Solve: TTL on NoSQL.
-15. **Failure:** Agar KGS fail ho, toh load balancer dusre zinda KGS par bhej dega (Har KGS ke memory me pre-loaded keys hote hain).
-16. **Trade-offs:** 302 Redirect (humne chuna) vs 301. 302 se analytics aur tracking milti hai. KGS vs MD5 (KGS me zero collision hai).
-18. **Monitor:** Rate limit for spam URLs.
-20. **Summary:** KGS + NoSQL + Redis + Kafka banaate hain ek super-fast aur scalable TinyURL system.
+### Core Architecture
+```mermaid
+flowchart LR
+    WriteAPI <--> KGS --> DB
+    ReadAPI <--> Redis --> DB
+    ReadAPI -.-> Kafka_Analytics
+```
+
+### Magic Solution: KGS (Key Generation Service) 🏆
+- **Problem:** Runtime par URL ko hash (MD5) karne se 2 link ke same code ban sakte hain (Collision).
+- **Solution (KGS):** Ek offline service jo pehle se hi $62^7$ (3.5 Trillion) unique codes bana ke database me rakh leti hai.
+- **Scale:** KGS server DB se ek sath 10,000 keys RAM me load kar leta hai taaki DB par load na pade. Agar server crash ho gaya, toh wo 10k keys waste ho jate hain (acceptable tradeoff).
+
+### Storage & Cache
+- **Database:** **NoSQL** (DynamoDB/Cassandra). Why? We only need simple `Key -> Value` lookups. SQL JOINs ki zaroorat nahi hai. Scale karna easy hai.
+- **Cache:** **Redis**. 80/20 rule. Viral links Redis me rehte hain.
+- **Data Cleanup:** Use NoSQL in-built **TTL (Time to Live)** to auto-delete 5-year-old links without heavy DB queries.
+
+### Q&A Highlights
+- **Redirect Code:** **HTTP 302 (Found/Temporary)**. Why? Taaki har baar browser server ko hit kare aur hum clicks track (Analytics) kar sakein. 301 use karte toh browser server par wapas nahi aata.
+- **Analytics Queue:** Click hote hi Kafka me event daalo aur turant redirect karo. DB write ke liye user ko wait mat karao (Asynchronous).
+- **Bloom Filters:** Use it to quickly check if a requested short link even exists before hitting the DB (Prevents malicious cache miss attacks).
